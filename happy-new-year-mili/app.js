@@ -686,6 +686,58 @@
     customizeModal.classList.add("is-hidden");
   }
 
+  // --- Hidden Gallery (password gate, then secret photo strip) ---
+  const btnHiddenGallery = document.getElementById("btn-hidden-gallery");
+  const hiddenGateModal = document.getElementById("hidden-gate-modal");
+  const hiddenGateForm = document.getElementById("hidden-gate-form");
+  const hiddenPasswordInput = document.getElementById("input-hidden-password");
+  const hiddenGateError = document.getElementById("hidden-gate-error");
+  const hiddenGalleryModal = document.getElementById("hidden-gallery-modal");
+  const HIDDEN_PASSWORD = "i love you";
+
+  function openHiddenGate() {
+    hiddenGateForm.reset();
+    hiddenGateError.textContent = "";
+    hiddenGateModal.classList.remove("is-hidden");
+    hiddenPasswordInput.focus();
+  }
+
+  function closeHiddenGate() {
+    hiddenGateModal.classList.add("is-hidden");
+  }
+
+  function closeHiddenGallery() {
+    hiddenGalleryModal.classList.add("is-hidden");
+  }
+
+  btnHiddenGallery.addEventListener("click", openHiddenGate);
+
+  hiddenGateForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (hiddenPasswordInput.value.trim().toLowerCase() === HIDDEN_PASSWORD) {
+      closeHiddenGate();
+      hiddenGalleryModal.classList.remove("is-hidden");
+    } else {
+      hiddenGateError.textContent = "Not quite, try again my love 💔";
+      hiddenPasswordInput.select();
+    }
+  });
+
+  document.getElementById("btn-close-hidden-gate").addEventListener("click", closeHiddenGate);
+  document.getElementById("btn-close-hidden-gallery").addEventListener("click", closeHiddenGallery);
+
+  [hiddenGateModal, hiddenGalleryModal].forEach((modal) => {
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) modal.classList.add("is-hidden");
+    });
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    closeHiddenGate();
+    closeHiddenGallery();
+  });
+
   btnCustomize.addEventListener("click", openModal);
   btnCloseModal.addEventListener("click", closeModal);
   customizeModal.addEventListener("click", (event) => {

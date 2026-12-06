@@ -188,6 +188,7 @@
             </div>
           </div>
         </div>
+        <button id="btn-hidden-gallery" class="hidden-gallery-trigger" type="button">Hidden Gallery ;)</button>
       </section>
     </section>
   </main>
@@ -204,6 +205,50 @@
       ✉️ Replay Intro
     </button>
   </nav>
+
+  <!-- Hidden Gallery: password gate -->
+  <div id="hidden-gate-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="hidden-gate-title">
+    <div class="modal-panel glass-card">
+      <div class="modal-header">
+        <h2 id="hidden-gate-title" class="card-heading">Only for Mili 💕</h2>
+        <button id="btn-close-hidden-gate" class="close-btn" type="button" aria-label="Close password dialog">✕</button>
+      </div>
+      <p class="lantern-desc">A little secret is waiting. Whisper the magic words to unlock it.</p>
+      <form id="hidden-gate-form" class="customize-form">
+        <input id="input-hidden-password" class="lantern-input" type="password" placeholder="Enter the magic words" autocomplete="off" required />
+        <p id="hidden-gate-error" class="hidden-gate-error" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button class="primary-btn" type="submit">Unlock 💖</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden Gallery: secret photos -->
+  <div id="hidden-gallery-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="hidden-gallery-title">
+    <div class="modal-panel glass-card hidden-gallery-panel">
+      <div class="modal-header">
+        <h2 id="hidden-gallery-title" class="card-heading">Our Secret Moments 🌹</h2>
+        <button id="btn-close-hidden-gallery" class="close-btn" type="button" aria-label="Close secret gallery">✕</button>
+      </div>
+      <div class="card-marquee">
+        <div class="card-marquee-track">
+          <article class="memory-card">
+            <img src="assets/hidden/demo-symbol-concept-words-demo-on-wooden-blocks-photo.jpg" alt="Secret photo, wooden blocks with words" />
+          </article>
+          <article class="memory-card">
+            <img src="assets/hidden/WhatsApp%20Image%202026-11-27%20at%206.05.07%20PM.jpeg" alt="Secret photo of Mili" />
+          </article>
+          <article class="memory-card" aria-hidden="true">
+            <img src="assets/hidden/demo-symbol-concept-words-demo-on-wooden-blocks-photo.jpg" alt="" />
+          </article>
+          <article class="memory-card" aria-hidden="true">
+            <img src="assets/hidden/WhatsApp%20Image%202026-11-27%20at%206.05.07%20PM.jpeg" alt="" />
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Personalization Modal -->
   <div id="customize-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
