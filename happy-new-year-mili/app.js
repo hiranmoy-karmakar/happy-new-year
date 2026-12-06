@@ -59,7 +59,6 @@
   const controlDock = document.getElementById("control-dock");
   const btnOpenEnvelope = document.getElementById("btn-open-envelope");
   const btnFireworks = document.getElementById("btn-fireworks");
-  const btnMidnight = document.getElementById("btn-midnight");
   const btnSound = document.getElementById("btn-sound");
   const btnCustomize = document.getElementById("btn-customize");
 
@@ -91,9 +90,9 @@
   // --- State ---
   let config = loadConfig();
   let savedWishes = loadSavedWishes();
-  let midnightSimulated = false;
   let celebrationActive = false;
   let finaleTimer = null;
+  let lanternTimer = null;
   let toastTimeout = null;
 
   // --- Toast Helper ---
@@ -249,15 +248,6 @@
   }
 
   function updateCountdown() {
-    if (midnightSimulated) {
-      cdDays.textContent = "00";
-      cdHours.textContent = "00";
-      cdMins.textContent = "00";
-      cdSecs.textContent = "00";
-      countdownStatus.textContent = "✨ Midnight 2027 Has Arrived! ✨";
-      return;
-    }
-
     const now = new Date();
     const diffMs = TARGET_DATE.getTime() - now.getTime();
 
@@ -722,26 +712,19 @@
         launchRocket();
       }
     }, 2800);
+
+    clearInterval(lanternTimer);
+    lanternTimer = setInterval(() => {
+      if (celebrationActive) {
+        spawnLantern("Happy 2027, Mili ♥");
+      }
+    }, 10000);
   }
 
   btnOpenEnvelope.addEventListener("click", openCelebration);
   btnFireworks.addEventListener("click", () => {
     triggerFireworksFinale(24, 90);
     showToast("Fireworks launched for Mili! 🎆");
-  });
-
-  btnMidnight.addEventListener("click", () => {
-    midnightSimulated = !midnightSimulated;
-    updateCountdown();
-    if (midnightSimulated) {
-      btnMidnight.textContent = "⏳ Live Clock";
-      triggerFireworksFinale(10);
-      spawnLantern("Happy 2027, Mili ♥");
-      showToast("Midnight 2027 celebration activated! 🕛✨");
-    } else {
-      btnMidnight.textContent = "🕛 Midnight Mode";
-      showToast("Returned to live countdown");
-    }
   });
 
   btnSound.addEventListener("click", () => {
@@ -961,5 +944,13 @@
   // Launch gentle welcoming fireworks on initial load
   setTimeout(() => launchRocket(), 500);
   setTimeout(() => launchRocket(), 1100);
+
+  // Midnight minute: continuous crackers from 00:00:00 to 00:01:00 every day (device local time)
+  setInterval(() => {
+    const now = new Date();
+    if (now.getHours() === 0 && now.getMinutes() === 0) {
+      launchRocket();
+    }
+  }, 500);
   requestAnimationFrame(animateSky);
 })();
