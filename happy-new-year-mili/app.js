@@ -1,0 +1,755 @@
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "mili_new_year_2027_config_v1";
+  const WISHES_STORAGE_KEY = "mili_new_year_2027_lanterns_v1";
+  const TARGET_DATE = new Date("2027-01-01T00:00:00");
+
+  const DEFAULT_CONFIG = {
+    recipientName: "Mili",
+    subtitle: "May every midnight this year bring us closer, brighter, and happier together.",
+    letter: [
+      "As 2026 softly closes its final pages, my favorite chapter in every single day has been you. Your laugh turns ordinary evenings into memories I want to keep forever, and your warmth makes even the quietest moments feel like magic.",
+      "For 2027, I wish you mornings filled with peace, adventures that make your eyes light up, and the quiet certainty that you are deeply cherished in every season ahead.",
+      "No matter where the new year takes us, I cannot wait to watch the stars, chase new dreams, and welcome every midnight hand in hand with you."
+    ].join("\n\n"),
+    closingText: "Forever yours,",
+    senderName: "Your biggest fan"
+  };
+
+  const CONSTELLATION_WISHES = [
+    {
+      icon: "✦",
+      title: "Endless Laughter",
+      note: "For all the inside jokes, late-night talks, and smiles that light up every room you walk into."
+    },
+    {
+      icon: "☾",
+      title: "Peaceful Nights",
+      note: "May 2027 bring calm evenings, gentle rest, and zero worries when you close your eyes."
+    },
+    {
+      icon: "✧",
+      title: "New Adventures",
+      note: "Spontaneous trips, new places to explore, and golden-hour photos we will look back on for years."
+    },
+    {
+      icon: "♥",
+      title: "Unshakeable Love",
+      note: "In every high and every quiet Tuesday, you will always have my whole heart cheering for you."
+    },
+    {
+      icon: "❋",
+      title: "Dreams Fulfilled",
+      note: "Here is to every goal you have whispered to the universe finally blooming right on schedule."
+    },
+    {
+      icon: "★",
+      title: "More Midnight Moments",
+      note: "Not just on New Year's Eve—may we keep celebrating the tiny everyday miracles together."
+    }
+  ];
+
+  // --- DOM References ---
+  const canvas = document.getElementById("sky-canvas");
+  const ctx = canvas.getContext("2d");
+
+  const introView = document.getElementById("intro-view");
+  const celebrationView = document.getElementById("celebration-view");
+  const controlDock = document.getElementById("control-dock");
+  const btnOpenEnvelope = document.getElementById("btn-open-envelope");
+  const btnBackEnvelope = document.getElementById("btn-back-envelope");
+  const btnFireworks = document.getElementById("btn-fireworks");
+  const btnMidnight = document.getElementById("btn-midnight");
+  const btnSound = document.getElementById("btn-sound");
+  const btnCustomize = document.getElementById("btn-customize");
+
+  const cdDays = document.getElementById("cd-days");
+  const cdHours = document.getElementById("cd-hours");
+  const cdMins = document.getElementById("cd-mins");
+  const cdSecs = document.getElementById("cd-secs");
+  const countdownStatus = document.getElementById("countdown-status");
+
+  const heroSubtitle = document.getElementById("hero-subtitle");
+  const letterBody = document.getElementById("letter-body");
+  const wishesGrid = document.getElementById("wishes-grid");
+  const lanternForm = document.getElementById("lantern-form");
+  const lanternInput = document.getElementById("lantern-input");
+  const savedWishesList = document.getElementById("saved-wishes-list");
+
+  const customizeModal = document.getElementById("customize-modal");
+  const btnCloseModal = document.getElementById("btn-close-modal");
+  const customizeForm = document.getElementById("customize-form");
+  const inputRecipient = document.getElementById("input-recipient");
+  const inputSubtitle = document.getElementById("input-subtitle");
+  const inputLetter = document.getElementById("input-letter");
+  const inputClosing = document.getElementById("input-closing");
+  const inputSender = document.getElementById("input-sender");
+  const btnResetCustom = document.getElementById("btn-reset-custom");
+  const btnCopyLink = document.getElementById("btn-copy-link");
+  const toastEl = document.getElementById("toast");
+
+  // --- State ---
+  let config = loadConfig();
+  let savedWishes = loadSavedWishes();
+  let midnightSimulated = false;
+  let celebrationActive = false;
+  let finaleTimer = null;
+  let toastTimeout = null;
+
+  // --- Toast Helper ---
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("is-visible");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toastEl.classList.remove("is-visible");
+    }, 2800);
+  }
+
+  // --- Config Persistence (URL Hash + localStorage) ---
+  function encodeConfigToHash(cfg) {
+    const json = JSON.stringify(cfg);
+    const bytes = new TextEncoder().encode(json);
+    let binary = "";
+    bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
+    return "#c=" + encodeURIComponent(btoa(binary));
+  }
+
+  function decodeConfigFromHash() {
+    const hash = window.location.hash;
+    if (!hash || !hash.startsWith("#c=")) return null;
+    try {
+      const encoded = decodeURIComponent(hash.slice(3));
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
+      return { ...DEFAULT_CONFIG, ...parsed };
+    } catch {
+      return null;
+    }
+  }
+
+  function loadConfig() {
+    const fromHash = decodeConfigFromHash();
+    if (fromHash) return fromHash;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_CONFIG };
+      return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+    } catch {
+      return { ...DEFAULT_CONFIG };
+    }
+  }
+
+  function saveConfig(nextConfig) {
+    config = { ...DEFAULT_CONFIG, ...nextConfig };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    } catch {
+      // Ignore storage quota errors
+    }
+    applyConfigToDOM();
+  }
+
+  function loadSavedWishes() {
+    try {
+      const raw = localStorage.getItem(WISHES_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.slice(0, 12) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveWishesList() {
+    try {
+      localStorage.setItem(WISHES_STORAGE_KEY, JSON.stringify(savedWishes));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function applyConfigToDOM() {
+    document.title = `Happy New Year 2027, ${config.recipientName} ✨`;
+
+    document.querySelectorAll('[data-bind="recipientName"]').forEach((el) => {
+      el.textContent = config.recipientName;
+    });
+    document.querySelectorAll('[data-bind="closingText"]').forEach((el) => {
+      el.textContent = config.closingText;
+    });
+    document.querySelectorAll('[data-bind="senderName"]').forEach((el) => {
+      el.textContent = config.senderName;
+    });
+
+    heroSubtitle.textContent = config.subtitle;
+
+    // Render letter paragraphs safely using textContent
+    letterBody.innerHTML = "";
+    const paragraphs = config.letter
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    paragraphs.forEach((text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      letterBody.appendChild(p);
+    });
+  }
+
+  // --- Constellation Wish Cards ---
+  function renderWishCards() {
+    wishesGrid.innerHTML = "";
+    CONSTELLATION_WISHES.forEach((wish, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wish-star-card";
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = `
+        <span class="wish-star-icon" aria-hidden="true">${wish.icon}</span>
+        <span class="wish-star-title"></span>
+        <span class="wish-star-note"></span>
+        <span class="wish-star-tap">Tap to reveal ✨</span>
+      `;
+      btn.querySelector(".wish-star-title").textContent = wish.title;
+      btn.querySelector(".wish-star-note").textContent = wish.note;
+
+      btn.addEventListener("click", () => {
+        const isLit = btn.classList.toggle("is-lit");
+        btn.setAttribute("aria-pressed", String(isLit));
+        if (isLit) {
+          const rect = btn.getBoundingClientRect();
+          createBurst(rect.left + rect.width / 2, rect.top + 30, 34);
+          soundEngine.playChimeNote(index);
+        }
+      });
+
+      wishesGrid.appendChild(btn);
+    });
+  }
+
+  // --- Saved Wish Chips ---
+  function renderSavedWishes() {
+    savedWishesList.innerHTML = "";
+    savedWishes.forEach((wishText) => {
+      const chip = document.createElement("span");
+      chip.className = "wish-chip";
+      chip.textContent = `🏮 ${wishText}`;
+      savedWishesList.appendChild(chip);
+    });
+  }
+
+
+  // --- Countdown Logic ---
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function updateCountdown() {
+    if (midnightSimulated) {
+      cdDays.textContent = "00";
+      cdHours.textContent = "00";
+      cdMins.textContent = "00";
+      cdSecs.textContent = "00";
+      countdownStatus.textContent = "✨ Midnight 2027 Has Arrived! ✨";
+      return;
+    }
+
+    const now = new Date();
+    const diffMs = TARGET_DATE.getTime() - now.getTime();
+
+    if (diffMs <= 0) {
+      cdDays.textContent = "00";
+      cdHours.textContent = "00";
+      cdMins.textContent = "00";
+      cdSecs.textContent = "00";
+      countdownStatus.textContent = "✨ Happy New Year 2027! ✨";
+      return;
+    }
+
+    const totalSeconds = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const mins = Math.floor((totalSeconds % 3600) / 60);
+    const secs = totalSeconds % 60;
+
+    cdDays.textContent = pad2(days);
+    cdHours.textContent = pad2(hours);
+    cdMins.textContent = pad2(mins);
+    cdSecs.textContent = pad2(secs);
+    countdownStatus.textContent = "Counting down to 2027";
+  }
+
+  // --- Web Audio Music Box Engine (Zero External Assets) ---
+  class MidnightSoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = false;
+      this.loopId = null;
+      this.step = 0;
+      // Gentle dreamy Cmaj9 / Fmaj7 music-box frequencies
+      this.melody = [523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 698.46, 880.0, 1046.5, 880.0, 698.46];
+    }
+
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume();
+      }
+      return this.ctx;
+    }
+
+    playTone(freq, duration = 1.4, volume = 0.045) {
+      if (!this.enabled) return;
+      const audioCtx = this.ensureContext();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
+
+    playChimeNote(index) {
+      if (!this.enabled) return;
+      const freq = this.melody[index % this.melody.length];
+      this.playTone(freq, 1.1, 0.055);
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      const label = btnSound.querySelector(".icon-pill__label");
+      btnSound.setAttribute("aria-pressed", String(this.enabled));
+
+      if (this.enabled) {
+        this.ensureContext();
+        label.textContent = "Chimes: On";
+        this.playTone(523.25, 1.2, 0.05);
+        this.loopId = setInterval(() => {
+          const note = this.melody[this.step % this.melody.length];
+          this.playTone(note, 1.6, 0.035);
+          this.step += 1;
+        }, 720);
+        showToast("Midnight chimes playing ♪");
+      } else {
+        label.textContent = "Chimes: Off";
+        clearInterval(this.loopId);
+        this.loopId = null;
+      }
+    }
+  }
+
+  const soundEngine = new MidnightSoundEngine();
+
+  // --- Interactive Canvas: Stars, Fireworks, Shooting Stars & Sky Lanterns ---
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const stars = [];
+  const rockets = [];
+  const particles = [];
+  const shootingStars = [];
+  const lanterns = [];
+
+  const PALETTES = [
+    ["#f6d38c", "#ffeab8", "#fff7e2"], // Champagne gold
+    ["#f4a6b8", "#ffd0db", "#ff85a2"], // Rose blush
+    ["#c6b8ff", "#e8e0ff", "#f6d38c"], // Celestial lavender & gold
+    ["#9be7ff", "#dff7ff", "#ffe8b5"]  // Starlight cyan & gold
+  ];
+
+  function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initStars();
+  }
+
+  function initStars() {
+    stars.length = 0;
+    const count = Math.min(180, Math.floor((width * height) / 7500));
+    for (let i = 0; i < count; i += 1) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: Math.random() * 1.6 + 0.4,
+        alpha: Math.random() * 0.65 + 0.25,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.02 + 0.008
+      });
+    }
+  }
+
+  function createBurst(x, y, count = 64) {
+    const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+    for (let i = 0; i < count; i += 1) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+      const speed = Math.random() * 4.2 + 1.4;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        alpha: 1,
+        decay: Math.random() * 0.015 + 0.011,
+        radius: Math.random() * 2.2 + 1.1,
+        color: palette[Math.floor(Math.random() * palette.length)]
+      });
+    }
+  }
+
+  function launchRocket(targetX, targetY) {
+    const startX = width * (0.2 + Math.random() * 0.6);
+    const startY = height + 10;
+    const tx = targetX ?? width * (0.15 + Math.random() * 0.7);
+    const ty = targetY ?? height * (0.14 + Math.random() * 0.36);
+
+    const dx = tx - startX;
+    const dy = ty - startY;
+    const steps = 36 + Math.random() * 14;
+
+    rockets.push({
+      x: startX,
+      y: startY,
+      vx: dx / steps,
+      vy: dy / steps,
+      targetY: ty,
+      trail: [],
+      color: PALETTES[Math.floor(Math.random() * PALETTES.length)][0]
+    });
+  }
+
+  function spawnShootingStar() {
+    shootingStars.push({
+      x: Math.random() * width * 0.7,
+      y: Math.random() * height * 0.35,
+      vx: 9 + Math.random() * 5,
+      vy: 3.5 + Math.random() * 2.5,
+      length: 90 + Math.random() * 50,
+      alpha: 0.95
+    });
+  }
+
+  function spawnLantern(text) {
+    lanterns.push({
+      x: width * (0.18 + Math.random() * 0.64),
+      y: height + 30,
+      vy: -(0.7 + Math.random() * 0.45),
+      swayPhase: Math.random() * Math.PI * 2,
+      text: text || "Happy 2027, Mili"
+    });
+  }
+
+  function triggerFireworksFinale(bursts = 7) {
+    for (let i = 0; i < bursts; i += 1) {
+      setTimeout(() => {
+        launchRocket(
+          width * (0.14 + Math.random() * 0.72),
+          height * (0.14 + Math.random() * 0.38)
+        );
+      }, i * 240);
+    }
+  }
+
+  function animateSky() {
+    // Soft trail fade over deep midnight sky
+    ctx.fillStyle = "rgba(6, 8, 20, 0.24)";
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw twinkling stars
+    for (const s of stars) {
+      s.phase += s.speed;
+      const alpha = s.alpha * (0.65 + 0.35 * Math.sin(s.phase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 246, 224, ${alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // Occasional shooting star
+    if (Math.random() < 0.004) {
+      spawnShootingStar();
+    }
+
+    for (let i = shootingStars.length - 1; i >= 0; i -= 1) {
+      const st = shootingStars[i];
+      st.x += st.vx;
+      st.y += st.vy;
+      st.alpha -= 0.018;
+
+      const grad = ctx.createLinearGradient(st.x, st.y, st.x - st.length, st.y - st.length * 0.4);
+      grad.addColorStop(0, `rgba(255, 236, 185, ${st.alpha})`);
+      grad.addColorStop(1, "rgba(255, 236, 185, 0)");
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(st.x, st.y);
+      ctx.lineTo(st.x - st.length, st.y - st.length * 0.4);
+      ctx.stroke();
+
+      if (st.alpha <= 0) {
+        shootingStars.splice(i, 1);
+      }
+    }
+
+    // Update & draw floating sky lanterns
+    for (let i = lanterns.length - 1; i >= 0; i -= 1) {
+      const l = lanterns[i];
+      l.swayPhase += 0.02;
+      l.y += l.vy;
+      l.x += Math.sin(l.swayPhase) * 0.45;
+
+      // Outer warm glow
+      const glow = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 28);
+      glow.addColorStop(0, "rgba(255, 220, 145, 0.72)");
+      glow.addColorStop(1, "rgba(255, 160, 90, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lantern body
+      ctx.fillStyle = "rgba(255, 198, 118, 0.92)";
+      ctx.beginPath();
+      ctx.roundRect(l.x - 10, l.y - 14, 20, 26, 5);
+      ctx.fill();
+
+      // Wish label
+      ctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255, 240, 210, 0.88)";
+      ctx.fillText(l.text, l.x, l.y + 28);
+
+      if (l.y < -60) {
+        lanterns.splice(i, 1);
+      }
+    }
+
+    // Update & draw rockets
+    for (let i = rockets.length - 1; i >= 0; i -= 1) {
+      const r = rockets[i];
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 8) r.trail.shift();
+
+      r.x += r.vx;
+      r.y += r.vy;
+
+      for (let t = 0; t < r.trail.length; t += 1) {
+        const pt = r.trail[t];
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 232, 181, ${(t + 1) / r.trail.length})`;
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = r.color;
+      ctx.fill();
+
+      if (r.y <= r.targetY) {
+        createBurst(r.x, r.y, 68);
+        rockets.splice(i, 1);
+      }
+    }
+
+    // Update & draw explosion particles
+    for (let i = particles.length - 1; i >= 0; i -= 1) {
+      const p = particles[i];
+      p.vx *= 0.975;
+      p.vy = p.vy * 0.975 + 0.045;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = p.alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    requestAnimationFrame(animateSky);
+  }
+
+  // --- Navigation & Interaction Events ---
+  function openCelebration() {
+    celebrationActive = true;
+    introView.classList.add("is-hidden");
+    celebrationView.classList.remove("is-hidden");
+    controlDock.classList.remove("is-hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    triggerFireworksFinale(6);
+
+    clearInterval(finaleTimer);
+    finaleTimer = setInterval(() => {
+      if (celebrationActive && Math.random() < 0.75) {
+        launchRocket();
+      }
+    }, 2800);
+  }
+
+  function showIntro() {
+    celebrationActive = false;
+    clearInterval(finaleTimer);
+    celebrationView.classList.add("is-hidden");
+    controlDock.classList.add("is-hidden");
+    introView.classList.remove("is-hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  btnOpenEnvelope.addEventListener("click", openCelebration);
+  btnBackEnvelope.addEventListener("click", showIntro);
+  btnFireworks.addEventListener("click", () => {
+    triggerFireworksFinale(8);
+    showToast("Fireworks launched for Mili! 🎆");
+  });
+
+  btnMidnight.addEventListener("click", () => {
+    midnightSimulated = !midnightSimulated;
+    updateCountdown();
+    if (midnightSimulated) {
+      btnMidnight.textContent = "⏳ Live Clock";
+      triggerFireworksFinale(10);
+      spawnLantern("Happy 2027, Mili ♥");
+      showToast("Midnight 2027 celebration activated! 🕛✨");
+    } else {
+      btnMidnight.textContent = "🕛 Midnight Mode";
+      showToast("Returned to live countdown");
+    }
+  });
+
+  btnSound.addEventListener("click", () => {
+    soundEngine.toggle();
+  });
+
+  canvas.addEventListener("click", (event) => {
+    launchRocket(event.clientX, event.clientY);
+  });
+
+  lanternForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const wishText = lanternInput.value.trim();
+    if (!wishText) return;
+
+    spawnLantern(wishText);
+    savedWishes = [wishText, ...savedWishes].slice(0, 8);
+    saveWishesList();
+    renderSavedWishes();
+    lanternInput.value = "";
+    soundEngine.playChimeNote(3);
+    showToast("Your wish lantern is rising into the sky 🏮");
+  });
+
+  // --- Personalize Modal ---
+  function openModal() {
+    inputRecipient.value = config.recipientName;
+    inputSubtitle.value = config.subtitle;
+    inputLetter.value = config.letter;
+    inputClosing.value = config.closingText;
+    inputSender.value = config.senderName;
+    customizeModal.classList.remove("is-hidden");
+    inputRecipient.focus();
+  }
+
+  function closeModal() {
+    customizeModal.classList.add("is-hidden");
+  }
+
+  btnCustomize.addEventListener("click", openModal);
+  btnCloseModal.addEventListener("click", closeModal);
+  customizeModal.addEventListener("click", (event) => {
+    if (event.target === customizeModal) closeModal();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !customizeModal.classList.contains("is-hidden")) {
+      closeModal();
+    }
+  });
+
+  customizeForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveConfig({
+      recipientName: inputRecipient.value.trim() || DEFAULT_CONFIG.recipientName,
+      subtitle: inputSubtitle.value.trim() || DEFAULT_CONFIG.subtitle,
+      letter: inputLetter.value.trim() || DEFAULT_CONFIG.letter,
+      closingText: inputClosing.value.trim() || DEFAULT_CONFIG.closingText,
+      senderName: inputSender.value.trim() || DEFAULT_CONFIG.senderName
+    });
+    closeModal();
+    showToast("Saved Mili's personalized New Year card ✨");
+  });
+
+  btnResetCustom.addEventListener("click", () => {
+    saveConfig(DEFAULT_CONFIG);
+    inputRecipient.value = config.recipientName;
+    inputSubtitle.value = config.subtitle;
+    inputLetter.value = config.letter;
+    inputClosing.value = config.closingText;
+    inputSender.value = config.senderName;
+    showToast("Reset to default message");
+  });
+
+  btnCopyLink.addEventListener("click", async () => {
+    const draft = {
+      recipientName: inputRecipient.value.trim() || DEFAULT_CONFIG.recipientName,
+      subtitle: inputSubtitle.value.trim() || DEFAULT_CONFIG.subtitle,
+      letter: inputLetter.value.trim() || DEFAULT_CONFIG.letter,
+      closingText: inputClosing.value.trim() || DEFAULT_CONFIG.closingText,
+      senderName: inputSender.value.trim() || DEFAULT_CONFIG.senderName
+    };
+    saveConfig(draft);
+    const shareUrl = `${window.location.origin}${window.location.pathname}${encodeConfigToHash(config)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Shareable link copied to clipboard! 🔗");
+    } catch {
+      window.location.hash = encodeConfigToHash(config);
+      showToast("Updated URL bar with shareable link!");
+    }
+  });
+
+  // --- Initialization ---
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+  applyConfigToDOM();
+  renderWishCards();
+  renderSavedWishes();
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // Launch gentle welcoming fireworks on initial load
+  setTimeout(() => launchRocket(), 500);
+  setTimeout(() => launchRocket(), 1100);
+  requestAnimationFrame(animateSky);
+})();
