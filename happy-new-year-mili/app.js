@@ -738,6 +738,69 @@
     closeHiddenGallery();
   });
 
+  // --- Card Marquee: slow auto-drift right to left, drag with finger/mouse either way ---
+  const MARQUEE_LOOP_MS = 22000; // time for one full loop of the card set
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.querySelectorAll(".card-marquee").forEach((marquee) => {
+    const track = marquee.querySelector(".card-marquee-track");
+    let position = 0; // px scrolled, kept within [0, half of track)
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartPosition = 0;
+    let lastTime = performance.now();
+
+    function halfWidth() {
+      return track.scrollWidth / 2;
+    }
+
+    function render() {
+      const half = halfWidth();
+      if (half > 0) {
+        position = ((position % half) + half) % half;
+        track.style.transform = `translate3d(${-position}px, 0, 0)`;
+      }
+    }
+
+    function frame(now) {
+      const dt = now - lastTime;
+      lastTime = now;
+      const half = halfWidth();
+      if (!dragging && !prefersReducedMotion && half > 0) {
+        position += (half / MARQUEE_LOOP_MS) * dt;
+        render();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    marquee.addEventListener("pointerdown", (event) => {
+      dragging = true;
+      dragStartX = event.clientX;
+      dragStartPosition = position;
+      marquee.setPointerCapture(event.pointerId);
+      marquee.classList.add("is-dragging");
+    });
+
+    marquee.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+      // Dragging right moves the cards right (shows earlier cards); dragging left moves forward.
+      position = dragStartPosition - (event.clientX - dragStartX);
+      render();
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      lastTime = performance.now();
+      marquee.classList.remove("is-dragging");
+    }
+
+    marquee.addEventListener("pointerup", endDrag);
+    marquee.addEventListener("pointercancel", endDrag);
+
+    requestAnimationFrame(frame);
+  });
+
   btnCustomize.addEventListener("click", openModal);
   btnCloseModal.addEventListener("click", closeModal);
   customizeModal.addEventListener("click", (event) => {

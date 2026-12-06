@@ -1047,11 +1047,17 @@ body {
 .card-marquee-track {
   display: flex;
   width: max-content;
-  animation: card-marquee-scroll 40s linear infinite;
+  will-change: transform;
 }
 
-.card-marquee:hover .card-marquee-track {
-  animation-play-state: paused;
+.card-marquee {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+
+.card-marquee.is-dragging {
+  cursor: grabbing;
 }
 
 .memory-card {
@@ -1085,16 +1091,7 @@ body {
   z-index: 2;
 }
 
-@keyframes card-marquee-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .card-marquee-track {
-    animation: none;
-  }
-}
 
 /* Hidden Gallery */
 .hidden-gallery-trigger {
