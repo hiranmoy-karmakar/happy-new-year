@@ -58,7 +58,6 @@
   const celebrationView = document.getElementById("celebration-view");
   const controlDock = document.getElementById("control-dock");
   const btnOpenEnvelope = document.getElementById("btn-open-envelope");
-  const btnBackEnvelope = document.getElementById("btn-back-envelope");
   const btnFireworks = document.getElementById("btn-fireworks");
   const btnMidnight = document.getElementById("btn-midnight");
   const btnSound = document.getElementById("btn-sound");
@@ -291,6 +290,10 @@
       this.enabled = false;
       this.loopId = null;
       this.step = 0;
+      this.unlocked = false; // sound effects need a user gesture first
+      this.sfxEnabled = true; // firework crackers sound on by default
+      this.sfxBus = null;
+      this.noiseBuffer = null;
       // Gentle dreamy Cmaj9 / Fmaj7 music-box frequencies
       this.melody = [523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 698.46, 880.0, 1046.5, 880.0, 698.46];
     }
@@ -335,6 +338,103 @@
       this.playTone(freq, 1.1, 0.055);
     }
 
+    // Browsers block audio until the user interacts, so cracker sounds wait for unlock().
+    unlock() {
+      this.unlocked = true;
+      this.ensureContext();
+    }
+
+    getNoiseBuffer(audioCtx) {
+      if (!this.noiseBuffer) {
+        const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i += 1) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+      }
+      return this.noiseBuffer;
+    }
+
+    getSfxBus(audioCtx) {
+      // A compressor stops many overlapping bursts from clipping.
+      if (!this.sfxBus) {
+        this.sfxBus = audioCtx.createDynamicsCompressor();
+        this.sfxBus.connect(audioCtx.destination);
+      }
+      return this.sfxBus;
+    }
+
+    // Short band-passed noise, used for hiss, cracks and crackles.
+    playNoise(delay, duration, volume, frequency) {
+      const audioCtx = this.ensureContext();
+      const now = audioCtx.currentTime + delay;
+      const source = audioCtx.createBufferSource();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      source.buffer = this.getNoiseBuffer(audioCtx);
+      filter.type = "bandpass";
+      filter.frequency.value = frequency;
+      filter.Q.value = 0.9;
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.getSfxBus(audioCtx));
+      source.start(now, Math.random() * 0.3, duration + 0.05);
+    }
+
+    // Rising whistle while a rocket climbs.
+    playLaunchSound() {
+      if (!this.sfxEnabled || !this.unlocked) return;
+      const audioCtx = this.ensureContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const whistle = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      whistle.type = "triangle";
+      whistle.frequency.setValueAtTime(320, now);
+      whistle.frequency.exponentialRampToValueAtTime(1100, now + 0.6);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.05, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+      whistle.connect(gain);
+      gain.connect(this.getSfxBus(audioCtx));
+      whistle.start(now);
+      whistle.stop(now + 0.7);
+      this.playNoise(0, 0.6, 0.03, 2000);
+    }
+
+    // Deep thump and sharp crack, followed by a scatter of small crackles.
+    playBurstSound() {
+      if (!this.sfxEnabled || !this.unlocked) return;
+      const audioCtx = this.ensureContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const thump = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      thump.type = "sine";
+      thump.frequency.setValueAtTime(160, now);
+      thump.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+      thump.connect(gain);
+      gain.connect(this.getSfxBus(audioCtx));
+      thump.start(now);
+      thump.stop(now + 0.45);
+
+      this.playNoise(0, 0.12, 0.25, 2500);
+      for (let i = 0; i < 6; i += 1) {
+        this.playNoise(0.05 + Math.random() * 0.5, 0.03, 0.07, 3500 + Math.random() * 3000);
+      }
+    }
+
     toggle() {
       this.enabled = !this.enabled;
       const label = btnSound.querySelector(".icon-pill__label");
@@ -359,6 +459,7 @@
   }
 
   const soundEngine = new MidnightSoundEngine();
+  document.addEventListener("pointerdown", () => soundEngine.unlock(), { once: true });
 
   // --- Interactive Canvas: Stars, Fireworks, Shooting Stars & Sky Lanterns ---
   let width = window.innerWidth;
@@ -421,7 +522,8 @@
     }
   }
 
-  function launchRocket(targetX, targetY) {
+  function launchRocket(targetX, targetY, burstSize = 68) {
+    soundEngine.playLaunchSound();
     const startX = width * (0.2 + Math.random() * 0.6);
     const startY = height + 10;
     const tx = targetX ?? width * (0.15 + Math.random() * 0.7);
@@ -432,6 +534,7 @@
     const steps = 36 + Math.random() * 14;
 
     rockets.push({
+      burstSize,
       x: startX,
       y: startY,
       vx: dx / steps,
@@ -463,12 +566,13 @@
     });
   }
 
-  function triggerFireworksFinale(bursts = 7) {
+  function triggerFireworksFinale(bursts = 7, burstSize = 68) {
     for (let i = 0; i < bursts; i += 1) {
       setTimeout(() => {
         launchRocket(
           width * (0.14 + Math.random() * 0.72),
-          height * (0.14 + Math.random() * 0.38)
+          height * (0.14 + Math.random() * 0.38),
+          burstSize
         );
       }, i * 240);
     }
@@ -572,7 +676,8 @@
       ctx.fill();
 
       if (r.y <= r.targetY) {
-        createBurst(r.x, r.y, 68);
+        createBurst(r.x, r.y, r.burstSize);
+        soundEngine.playBurstSound();
         rockets.splice(i, 1);
       }
     }
@@ -619,19 +724,9 @@
     }, 2800);
   }
 
-  function showIntro() {
-    celebrationActive = false;
-    clearInterval(finaleTimer);
-    celebrationView.classList.add("is-hidden");
-    controlDock.classList.add("is-hidden");
-    introView.classList.remove("is-hidden");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
   btnOpenEnvelope.addEventListener("click", openCelebration);
-  btnBackEnvelope.addEventListener("click", showIntro);
   btnFireworks.addEventListener("click", () => {
-    triggerFireworksFinale(8);
+    triggerFireworksFinale(24, 90);
     showToast("Fireworks launched for Mili! 🎆");
   });
 
