@@ -91,6 +91,7 @@
   let config = loadConfig();
   let savedWishes = loadSavedWishes();
   let celebrationActive = false;
+  let envelopeOpening = false;
   let finaleTimer = null;
   let lanternTimer = null;
   let toastTimeout = null;
@@ -698,12 +699,69 @@
   }
 
   // --- Navigation & Interaction Events ---
-  function openCelebration() {
+  // Envelope opening sequence. The flap, letter rise and zoom are timed in styles.css
+  // (see "Envelope opening sequence"); these values must match the CSS timings there.
+  const LETTER_ZOOM_DELAY_MS = 1650; // tap -> letter finished rising out of the envelope
+  const LETTER_ZOOM_MS = 800; // length of the paperZoom animation
+  const envelopeCard = btnOpenEnvelope.querySelector(".envelope-card");
+  const envelopeLetter = btnOpenEnvelope.querySelector(".envelope-letter");
+  const revealVeil = document.getElementById("reveal-veil");
+
+  // Scroll so the flap, the rising letter and the envelope all fit on screen (matters on phones).
+  function centerEnvelopeInView() {
+    const rect = envelopeCard.getBoundingClientRect();
+    const delta = rect.top - (window.innerHeight / 2 - 8);
+    if (Math.abs(delta) > 6) {
+      window.scrollBy({ top: delta, behavior: "smooth" });
+    }
+  }
+
+  // Measure where the letter is now and how far it must travel and grow to cover the screen.
+  function startLetterZoom() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = envelopeLetter.getBoundingClientRect();
+
+    let riseX = 0;
+    let riseY = 0;
+    try {
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(envelopeLetter).transform);
+      riseX = matrix.m41;
+      riseY = matrix.m42;
+    } catch {
+      // Without the current offset the zoom still runs, just from the letter's resting spot.
+    }
+
+    const toCenterX = vw / 2 - (rect.left + rect.width / 2);
+    const toCenterY = vh / 2 - (rect.top + rect.height / 2);
+    const coverScale = Math.max(vw / envelopeLetter.offsetWidth, vh / envelopeLetter.offsetHeight) * 1.1;
+
+    introView.style.setProperty("--zoom-x", `${riseX + toCenterX}px`);
+    introView.style.setProperty("--zoom-y", `${riseY + toCenterY}px`);
+    introView.style.setProperty("--zoom-scale", coverScale.toFixed(3));
+
+    introView.classList.add("is-zooming");
+    revealVeil.classList.add("is-covering");
+    setTimeout(revealCelebration, LETTER_ZOOM_MS);
+  }
+
+  // Swap to the celebration page. The light veil is fully opaque by now, so the swap is hidden.
+  function revealCelebration() {
     celebrationActive = true;
     introView.classList.add("is-hidden");
     celebrationView.classList.remove("is-hidden");
+    celebrationView.classList.add("is-entering");
     controlDock.classList.remove("is-hidden");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
+
+    revealVeil.classList.remove("is-covering");
+    revealVeil.classList.add("is-lifting");
+    revealVeil.addEventListener(
+      "animationend",
+      () => revealVeil.classList.remove("is-lifting"),
+      { once: true }
+    );
+
     triggerFireworksFinale(6);
 
     clearInterval(finaleTimer);
@@ -719,6 +777,30 @@
         spawnLantern("Happy 2027, Mili ♥");
       }
     }, 10000);
+  }
+
+  function openCelebration() {
+    if (envelopeOpening) return;
+    envelopeOpening = true;
+
+    // Visitors who prefer reduced motion skip the choreography and go straight to the page.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      revealCelebration();
+      return;
+    }
+
+    btnOpenEnvelope.blur();
+    centerEnvelopeInView();
+    introView.classList.add("is-opening");
+
+    // Sparkles and a chime as the inside lights up (after the scroll has settled).
+    setTimeout(() => {
+      const rect = envelopeCard.getBoundingClientRect();
+      createBurst(rect.left + rect.width / 2, rect.top + 24, 40);
+      soundEngine.playChimeNote(0);
+    }, 450);
+
+    setTimeout(startLetterZoom, LETTER_ZOOM_DELAY_MS);
   }
 
   btnOpenEnvelope.addEventListener("click", openCelebration);

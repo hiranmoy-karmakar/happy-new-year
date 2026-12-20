@@ -74,8 +74,22 @@
       <!-- Wax-Sealed Interactive Envelope -->
       <button id="btn-open-envelope" class="envelope-trigger" type="button">
         <span class="envelope-card">
-          <span class="envelope-flap"></span>
-          <span class="wax-seal" aria-hidden="true">♥</span>
+          <!-- Layers, back to front: body, inside, open-flap lining, letter, front pocket, closed flap + seal, label -->
+          <span class="envelope-back" aria-hidden="true"></span>
+          <span class="envelope-inside" aria-hidden="true"></span>
+          <span class="envelope-flap-open" aria-hidden="true"></span>
+          <span class="envelope-letter" aria-hidden="true">
+            <span class="letter-ornament">✦ 2027 ✦</span>
+            <span class="letter-title">Happy New Year,</span>
+            <span class="letter-name" data-bind="recipientName">Mili</span>
+            <span class="letter-lines"><i></i><i></i><i></i></span>
+            <span class="letter-heart">♥</span>
+          </span>
+          <span class="envelope-pocket" aria-hidden="true"></span>
+          <span class="envelope-flap" aria-hidden="true">
+            <span class="envelope-flap-shape"></span>
+            <span class="wax-seal">♥</span>
+          </span>
           <span class="envelope-text">Tap to Open Your New Year Letter</span>
         </span>
       </button>
@@ -228,16 +242,28 @@
       <div class="card-marquee">
         <div class="card-marquee-track">
           <article class="memory-card">
-            <img src="assets/hidden/demo-symbol-concept-words-demo-on-wooden-blocks-photo.jpg" alt="Secret photo, wooden blocks with words" />
+            <img src="assets/hidden/04ca0c59-4f2d-4084-9826-1f643887df90.JPG" alt="Secret moment 1" />
           </article>
           <article class="memory-card">
-            <img src="assets/hidden/WhatsApp%20Image%202026-11-27%20at%206.05.07%20PM.jpeg" alt="Secret photo of Mili" />
+            <img src="assets/hidden/10b34860-e2d8-49ed-bd99-8d8f52a4408c.JPG" alt="Secret moment 2" />
+          </article>
+          <article class="memory-card">
+            <img src="assets/hidden/1f507cd2-2fc6-4693-a841-e243085f49c4.JPG" alt="Secret moment 3" />
+          </article>
+          <article class="memory-card">
+            <img src="assets/hidden/a1883eb7-12cd-4cd3-b88e-5766f05f447c.JPG" alt="Secret moment 4" />
           </article>
           <article class="memory-card" aria-hidden="true">
-            <img src="assets/hidden/demo-symbol-concept-words-demo-on-wooden-blocks-photo.jpg" alt="" />
+            <img src="assets/hidden/04ca0c59-4f2d-4084-9826-1f643887df90.JPG" alt="" />
           </article>
           <article class="memory-card" aria-hidden="true">
-            <img src="assets/hidden/WhatsApp%20Image%202026-11-27%20at%206.05.07%20PM.jpeg" alt="" />
+            <img src="assets/hidden/10b34860-e2d8-49ed-bd99-8d8f52a4408c.JPG" alt="" />
+          </article>
+          <article class="memory-card" aria-hidden="true">
+            <img src="assets/hidden/1f507cd2-2fc6-4693-a841-e243085f49c4.JPG" alt="" />
+          </article>
+          <article class="memory-card" aria-hidden="true">
+            <img src="assets/hidden/a1883eb7-12cd-4cd3-b88e-5766f05f447c.JPG" alt="" />
           </article>
         </div>
       </div>
@@ -282,6 +308,9 @@
       </form>
     </div>
   </div>
+
+  <!-- Light veil: covers the screen while the opened letter hands over to the celebration page -->
+  <div id="reveal-veil" class="reveal-veil" aria-hidden="true"></div>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
