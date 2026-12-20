@@ -853,7 +853,21 @@
   const hiddenPasswordInput = document.getElementById("input-hidden-password");
   const hiddenGateError = document.getElementById("hidden-gate-error");
   const hiddenGalleryModal = document.getElementById("hidden-gallery-modal");
+  const hiddenGallerySong = document.getElementById("hidden-gallery-song");
   const HIDDEN_PASSWORD = "i love you";
+
+  function playHiddenGallerySong() {
+    if (!hiddenGallerySong) return;
+    hiddenGallerySong.currentTime = 0;
+    const playPromise = hiddenGallerySong.play();
+    if (playPromise) playPromise.catch(() => {});
+  }
+
+  function stopHiddenGallerySong() {
+    if (!hiddenGallerySong) return;
+    hiddenGallerySong.pause();
+    hiddenGallerySong.currentTime = 0;
+  }
 
   function openHiddenGate() {
     hiddenGateForm.reset();
@@ -868,6 +882,7 @@
 
   function closeHiddenGallery() {
     hiddenGalleryModal.classList.add("is-hidden");
+    stopHiddenGallerySong();
   }
 
   btnHiddenGallery.addEventListener("click", openHiddenGate);
@@ -877,6 +892,7 @@
     if (hiddenPasswordInput.value.trim().toLowerCase() === HIDDEN_PASSWORD) {
       closeHiddenGate();
       hiddenGalleryModal.classList.remove("is-hidden");
+      playHiddenGallerySong();
     } else {
       hiddenGateError.textContent = "Not quite, try again my love 💔";
       hiddenPasswordInput.select();
@@ -888,7 +904,10 @@
 
   [hiddenGateModal, hiddenGalleryModal].forEach((modal) => {
     modal.addEventListener("click", (event) => {
-      if (event.target === modal) modal.classList.add("is-hidden");
+      if (event.target === modal) {
+        if (modal === hiddenGalleryModal) closeHiddenGallery();
+        else closeHiddenGate();
+      }
     });
   });
 
