@@ -162,6 +162,14 @@ body {
   box-shadow: 0 0 18px rgba(246, 211, 140, 0.24);
 }
 
+.icon-pill.is-sound-hidden {
+  display: none;
+}
+
+.icon-pill.is-customize-hidden {
+  display: none;
+}
+
 /* Main Stage */
 .stage {
   position: relative;

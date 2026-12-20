@@ -14,7 +14,7 @@
       "No matter where the new year takes us, I cannot wait to watch the stars, chase new dreams, and welcome every midnight hand in hand with you."
     ].join("\n\n"),
     closingText: "Forever yours,",
-    senderName: "Your biggest fan"
+    senderName: "Hiran"
   };
 
   const CONSTELLATION_WISHES = [
@@ -278,15 +278,21 @@
   class MidnightSoundEngine {
     constructor() {
       this.ctx = null;
-      this.enabled = false;
+      this.enabled = true;
+      localStorage.setItem("mili_midnight_chimes_enabled", "true");
       this.loopId = null;
       this.step = 0;
-      this.unlocked = false; // sound effects need a user gesture first
-      this.sfxEnabled = true; // firework crackers sound on by default
+      this.unlocked = false;
+      this.sfxEnabled = true;
       this.sfxBus = null;
       this.noiseBuffer = null;
+      this.chimeOscillators = new Set();
+      this.chimeMuted = false;
       // Gentle dreamy Cmaj9 / Fmaj7 music-box frequencies
       this.melody = [523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 698.46, 880.0, 1046.5, 880.0, 698.46];
+
+      btnSound.setAttribute("aria-pressed", String(this.enabled));
+      btnSound.querySelector(".icon-pill__label").textContent = this.enabled ? "Chimes: On" : "Chimes: Off";
     }
 
     ensureContext() {
@@ -302,7 +308,7 @@
     }
 
     playTone(freq, duration = 1.4, volume = 0.045) {
-      if (!this.enabled) return;
+      if (!this.enabled || this.chimeMuted) return;
       const audioCtx = this.ensureContext();
       if (!audioCtx) return;
 
@@ -319,6 +325,8 @@
 
       osc.connect(gain);
       gain.connect(audioCtx.destination);
+      this.chimeOscillators.add(osc);
+      osc.onended = () => this.chimeOscillators.delete(osc);
       osc.start(now);
       osc.stop(now + duration + 0.05);
     }
@@ -426,25 +434,47 @@
       }
     }
 
+    start() {
+      if (!this.enabled || this.loopId) return;
+      this.chimeMuted = false;
+      this.ensureContext();
+      btnSound.setAttribute("aria-pressed", "true");
+      btnSound.querySelector(".icon-pill__label").textContent = "Chimes: On";
+      this.playTone(523.25, 1.2, 0.05);
+      this.loopId = setInterval(() => {
+        const note = this.melody[this.step % this.melody.length];
+        this.playTone(note, 1.6, 0.035);
+        this.step += 1;
+      }, 720);
+    }
+
+    stop() {
+      clearInterval(this.loopId);
+      this.loopId = null;
+      this.chimeMuted = true;
+      this.chimeOscillators.forEach((osc) => {
+        try {
+          osc.stop();
+        } catch (_) {
+          // The oscillator may already have stopped.
+        }
+      });
+      this.chimeOscillators.clear();
+    }
+
     toggle() {
       this.enabled = !this.enabled;
+      localStorage.setItem("mili_midnight_chimes_enabled", String(this.enabled));
       const label = btnSound.querySelector(".icon-pill__label");
       btnSound.setAttribute("aria-pressed", String(this.enabled));
 
       if (this.enabled) {
-        this.ensureContext();
         label.textContent = "Chimes: On";
-        this.playTone(523.25, 1.2, 0.05);
-        this.loopId = setInterval(() => {
-          const note = this.melody[this.step % this.melody.length];
-          this.playTone(note, 1.6, 0.035);
-          this.step += 1;
-        }, 720);
+        this.start();
         showToast("Midnight chimes playing ♪");
       } else {
         label.textContent = "Chimes: Off";
-        clearInterval(this.loopId);
-        this.loopId = null;
+        this.stop();
       }
     }
   }
@@ -752,7 +782,11 @@
     celebrationView.classList.remove("is-hidden");
     celebrationView.classList.add("is-entering");
     controlDock.classList.remove("is-hidden");
+    btnSound.classList.remove("is-sound-hidden");
+    btnCustomize.classList.remove("is-customize-hidden");
     window.scrollTo(0, 0);
+
+    soundEngine.start();
 
     revealVeil.classList.remove("is-covering");
     revealVeil.classList.add("is-lifting");
@@ -782,6 +816,7 @@
   function openCelebration() {
     if (envelopeOpening) return;
     envelopeOpening = true;
+    soundEngine.stop();
 
     // Visitors who prefer reduced motion skip the choreography and go straight to the page.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -793,11 +828,10 @@
     centerEnvelopeInView();
     introView.classList.add("is-opening");
 
-    // Sparkles and a chime as the inside lights up (after the scroll has settled).
+    // Sparkles as the inside lights up (after the scroll has settled).
     setTimeout(() => {
       const rect = envelopeCard.getBoundingClientRect();
       createBurst(rect.left + rect.width / 2, rect.top + 24, 40);
-      soundEngine.playChimeNote(0);
     }, 450);
 
     setTimeout(startLetterZoom, LETTER_ZOOM_DELAY_MS);
@@ -858,6 +892,7 @@
 
   function playHiddenGallerySong() {
     if (!hiddenGallerySong) return;
+    soundEngine.stop();
     hiddenGallerySong.currentTime = 0;
     const playPromise = hiddenGallerySong.play();
     if (playPromise) playPromise.catch(() => {});
@@ -867,6 +902,7 @@
     if (!hiddenGallerySong) return;
     hiddenGallerySong.pause();
     hiddenGallerySong.currentTime = 0;
+    soundEngine.start();
   }
 
   function openHiddenGate() {
@@ -1034,6 +1070,8 @@
   });
 
   // --- Initialization ---
+  btnSound.classList.add("is-sound-hidden");
+  btnCustomize.classList.add("is-customize-hidden");
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
   applyConfigToDOM();
