@@ -11,7 +11,7 @@
   transition: opacity 220ms ease, filter 220ms ease;
   will-change: transform;
   color: var(--gold-bright, #ffe8b5);
-  filter: drop-shadow(0 0 5px rgba(246, 211, 140, 0.42));
+  filter: drop-shadow(0 0 3px rgba(246, 211, 140, 0.32));
 }
 
 .starlight-pointer.is-visible {
@@ -31,7 +31,7 @@
   inset: 3px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(246, 211, 140, 0.16), rgba(244, 166, 184, 0.06) 48%, transparent 72%);
-  box-shadow: 0 0 16px rgba(246, 211, 140, 0.12);
+  box-shadow: 0 0 10px rgba(246, 211, 140, 0.1);
   transition: transform 220ms ease, box-shadow 220ms ease;
 }
 
@@ -80,12 +80,12 @@
 }
 
 .starlight-pointer.is-interactive {
-  filter: drop-shadow(0 0 9px rgba(246, 211, 140, 0.62));
+  filter: drop-shadow(0 0 5px rgba(246, 211, 140, 0.42));
 }
 
 .starlight-pointer.is-interactive .starlight-pointer__aura {
   transform: scale(1.38);
-  box-shadow: 0 0 22px rgba(246, 211, 140, 0.22);
+  box-shadow: 0 0 14px rgba(246, 211, 140, 0.16);
 }
 
 .starlight-pointer.is-interactive .starlight-pointer__ring {
@@ -97,12 +97,12 @@
 
 .starlight-pointer.is-interactive .starlight-pointer__star {
   font-size: 19px;
-  text-shadow: 0 0 10px rgba(255, 232, 181, 0.96), 0 0 20px rgba(244, 166, 184, 0.62);
+  text-shadow: 0 0 7px rgba(255, 232, 181, 0.86), 0 0 13px rgba(244, 166, 184, 0.42);
   transform: translate(-50%, -50%) scale(1.12);
 }
 
 .starlight-pointer.is-pressed {
-  filter: drop-shadow(0 0 8px rgba(246, 211, 140, 0.7));
+  filter: drop-shadow(0 0 5px rgba(246, 211, 140, 0.48));
 }
 
 .starlight-pointer.is-pressed .starlight-pointer__aura {
@@ -125,15 +125,20 @@ body.has-starlight-pointer * {
   color: var(--gold-bright, #ffe8b5);
   font-family: var(--font-serif, Georgia, serif);
   line-height: 1;
-  text-shadow: 0 0 8px currentColor, 0 0 16px rgba(246, 211, 140, 0.55);
+  text-shadow: 0 0 5px currentColor, 0 0 10px rgba(246, 211, 140, 0.48);
   transform-origin: center;
-  animation: starlight-trail-fade 760ms cubic-bezier(0.18, 0.65, 0.3, 1) forwards;
-  will-change: transform, opacity;
+  animation: starlight-trail-fade 700ms ease-out forwards;
 }
 
 .starlight-trail-particle.is-rose {
   color: var(--rose, #f4a6b8);
-  text-shadow: 0 0 8px currentColor, 0 0 14px rgba(244, 166, 184, 0.5);
+  text-shadow: 0 0 5px currentColor, 0 0 10px rgba(244, 166, 184, 0.48);
+}
+
+.starlight-trail-particle.is-bright {
+  color: #fff8e9;
+  text-shadow: 0 0 6px #fff8e9, 0 0 12px rgba(255, 232, 181, 0.65);
+  animation-duration: 760ms;
 }
 
 @keyframes starlight-pointer-orbit {
@@ -146,9 +151,9 @@ body.has-starlight-pointer * {
 }
 
 @keyframes starlight-trail-fade {
-  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.45) rotate(0deg); }
-  14% { opacity: 0.95; transform: translate3d(0, 0, 0) scale(1) rotate(12deg); }
-  100% { opacity: 0; transform: translate3d(var(--drift-x), var(--drift-y), 0) scale(0.12) rotate(110deg); }
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.45); }
+  16% { opacity: 0.9; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(var(--drift-x), var(--drift-y), 0) scale(0.2); }
 }
 
 @media (pointer: coarse) {
