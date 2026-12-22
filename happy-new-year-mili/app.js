@@ -67,6 +67,7 @@
   const cdMins = document.getElementById("cd-mins");
   const cdSecs = document.getElementById("cd-secs");
   const countdownStatus = document.getElementById("countdown-status");
+  const countdownCard = document.querySelector(".countdown-card");
 
   const heroSubtitle = document.getElementById("hero-subtitle");
   const letterBody = document.getElementById("letter-body");
@@ -86,6 +87,16 @@
   const btnResetCustom = document.getElementById("btn-reset-custom");
   const btnCopyLink = document.getElementById("btn-copy-link");
   const toastEl = document.getElementById("toast");
+  const previewRecipient = document.getElementById("preview-recipient");
+  const previewSubtitle = document.getElementById("preview-subtitle");
+  const previewSignature = document.getElementById("preview-signature");
+  const countFields = {
+    recipient: [inputRecipient, document.getElementById("recipient-count"), 32],
+    subtitle: [inputSubtitle, document.getElementById("subtitle-count"), 140],
+    letter: [inputLetter, document.getElementById("letter-count"), 1200],
+    closing: [inputClosing, document.getElementById("closing-count"), 40],
+    sender: [inputSender, document.getElementById("sender-count"), 40]
+  };
 
   // --- State ---
   let config = loadConfig();
@@ -258,6 +269,8 @@
       cdMins.textContent = "00";
       cdSecs.textContent = "00";
       countdownStatus.textContent = "✨ Happy New Year 2027! ✨";
+      countdownCard.classList.add("is-midnight");
+      countdownCard.classList.remove("is-final-hour");
       return;
     }
 
@@ -271,7 +284,14 @@
     cdHours.textContent = pad2(hours);
     cdMins.textContent = pad2(mins);
     cdSecs.textContent = pad2(secs);
-    countdownStatus.textContent = "Counting down to 2027";
+    countdownCard.classList.remove("is-midnight");
+    if (diffMs <= 60 * 60 * 1000) {
+      countdownStatus.textContent = "The final midnight hour is here";
+      countdownCard.classList.add("is-final-hour");
+    } else {
+      countdownStatus.textContent = "Counting down to 2027";
+      countdownCard.classList.remove("is-final-hour");
+    }
   }
 
   // --- Web Audio Music Box Engine (Zero External Assets) ---
@@ -511,7 +531,9 @@
 
   function initStars() {
     stars.length = 0;
-    const count = Math.min(180, Math.floor((width * height) / 7500));
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const density = width < 760 ? 11000 : 7500;
+    const count = reduceMotion ? 40 : Math.min(180, Math.floor((width * height) / density));
     for (let i = 0; i < count; i += 1) {
       stars.push({
         x: Math.random() * width,
@@ -846,8 +868,21 @@
 
   btnOpenEnvelope.addEventListener("click", openCelebration);
   btnFireworks.addEventListener("click", () => {
-    triggerFireworksFinale(24, 90);
-    showToast("Fireworks launched for Mili! 🎆");
+    if (btnFireworks.disabled) return;
+    btnFireworks.disabled = true;
+    let count = 3;
+    showToast("Midnight finale in 3…");
+    const countDown = setInterval(() => {
+      count -= 1;
+      if (count > 0) {
+        showToast(`Midnight finale in ${count}…`);
+      } else {
+        clearInterval(countDown);
+        triggerFireworksFinale(24, 90);
+        showToast("Fireworks launched for Mili! 🎆");
+        setTimeout(() => { btnFireworks.disabled = false; }, 1800);
+      }
+    }, 700);
   });
 
   btnSound.addEventListener("click", () => {
@@ -873,18 +908,38 @@
   });
 
   // --- Personalize Modal ---
+  function updatePersonalPreview() {
+    previewRecipient.textContent = inputRecipient.value.trim() || DEFAULT_CONFIG.recipientName;
+    previewSubtitle.textContent = inputSubtitle.value.trim() || DEFAULT_CONFIG.subtitle;
+    const closing = inputClosing.value.trim() || DEFAULT_CONFIG.closingText;
+    const sender = inputSender.value.trim() || DEFAULT_CONFIG.senderName;
+    previewSignature.textContent = `${closing} ${sender}`;
+
+    Object.values(countFields).forEach(([input, counter, max]) => {
+      if (input && counter) counter.textContent = `${input.value.length}/${max}`;
+    });
+  }
+
+  let modalLastFocus = null;
+
   function openModal() {
+    modalLastFocus = document.activeElement;
     inputRecipient.value = config.recipientName;
     inputSubtitle.value = config.subtitle;
     inputLetter.value = config.letter;
     inputClosing.value = config.closingText;
     inputSender.value = config.senderName;
+    updatePersonalPreview();
     customizeModal.classList.remove("is-hidden");
     inputRecipient.focus();
   }
 
   function closeModal() {
     customizeModal.classList.add("is-hidden");
+    if (modalLastFocus) {
+      modalLastFocus.focus();
+      modalLastFocus = null;
+    }
   }
 
   // --- Hidden Gallery (password gate, then secret photo strip) ---
@@ -985,7 +1040,8 @@
       article.className = "memory-card";
       const img = document.createElement("img");
       img.src = `assets/personal/${filename}`;
-      img.alt = `You and Me moment ${index + 1}`;
+      img.loading = "lazy";
+      img.decoding = "async";
       article.appendChild(img);
       youAndMeTrack.appendChild(article);
     });
@@ -1144,6 +1200,7 @@
     inputLetter.value = config.letter;
     inputClosing.value = config.closingText;
     inputSender.value = config.senderName;
+    updatePersonalPreview();
     showToast("Reset to default message");
   });
 
@@ -1190,4 +1247,45 @@
     }
   }, 500);
   requestAnimationFrame(animateSky);
+
+  const experienceNavButtons = Array.from(document.querySelectorAll("[data-scroll-target]"));
+  const observedSections = experienceNavButtons
+    .map((button) => document.getElementById(button.dataset.scrollTarget))
+    .filter(Boolean);
+
+  function updateActiveNavSection() {
+    const markerY = 180;
+    let activeSection = null;
+
+    observedSections.forEach((section) => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= markerY && rect.bottom >= markerY) activeSection = section;
+    });
+
+    experienceNavButtons.forEach((button) => {
+      button.classList.toggle("is-active", Boolean(activeSection) && button.dataset.scrollTarget === activeSection.id);
+    });
+  }
+
+  document.querySelectorAll("[data-scroll-target]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const target = document.getElementById(button.dataset.scrollTarget);
+      if (!target) return;
+
+      experienceNavButtons.forEach((navButton) => navButton.classList.remove("is-active"));
+      button.classList.add("is-active");
+      target.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start"
+      });
+    });
+  });
+
+  window.addEventListener("scroll", updateActiveNavSection, { passive: true });
+  window.addEventListener("resize", updateActiveNavSection);
+  updateActiveNavSection();
+
+  Object.values(countFields).forEach(([input]) => {
+    if (input) input.addEventListener("input", updatePersonalPreview);
+  });
 })();

@@ -1147,6 +1147,67 @@ body {
   }
 }
 
+/* Celebration Story Navigation */
+.experience-nav {
+  position: sticky;
+  top: 12px;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: min(620px, 100%);
+  margin: -10px auto 0;
+  padding: 8px;
+  border: 1px solid rgba(246, 211, 140, 0.42);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(246, 211, 140, 0.18), rgba(244, 166, 184, 0.10)), rgba(10, 14, 32, 0.88);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38), 0 0 24px rgba(246, 211, 140, 0.12);
+}
+
+.experience-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.experience-nav button:hover,
+.experience-nav button:focus-visible,
+.experience-nav button.is-active {
+  border-color: rgba(246, 211, 140, 0.52);
+  background: linear-gradient(135deg, rgba(255, 232, 181, 0.92), rgba(246, 211, 140, 0.78));
+  color: #171329;
+  box-shadow: 0 8px 22px rgba(246, 211, 140, 0.18);
+  outline: none;
+}
+
+.experience-nav button.is-active span,
+.experience-nav button:hover span,
+.experience-nav button:focus-visible span {
+  color: #4a3620;
+}
+
+/* Countdown Card States */
+.countdown-card.is-midnight {
+  border-color: var(--gold);
+  box-shadow: 0 0 42px rgba(246, 211, 140, 0.24);
+}
+
+.countdown-card.is-final-hour {
+  animation: finalHourGlow 2s ease-in-out infinite;
+}
+
 /* Responsive */
 @media (max-width: 760px) {
   .top-bar {
@@ -1206,6 +1267,26 @@ body {
 
   .gallery-carousel {
     padding: 0 24px;
+  }
+
+  .experience-nav {
+    top: 8px;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 999px;
+  }
+
+  .experience-nav button {
+    flex-direction: row;
+    gap: 4px;
+    min-height: 40px;
+    padding: 7px 6px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+  }
+
+  .personal-preview {
+    min-height: 82px;
   }
 }
 
@@ -1526,4 +1607,61 @@ body {
   display: flex;
   justify-content: center;
   margin: 18px 0 8px;
+}
+
+.field-count {
+  float: right;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.personal-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 92px;
+  margin-top: 2px;
+  padding: 14px 16px;
+  border: 1px solid rgba(246, 211, 140, 0.18);
+  border-radius: 14px;
+  background: radial-gradient(circle at top right, rgba(244, 166, 184, 0.12), transparent 55%), rgba(8, 12, 28, 0.58);
+  text-align: center;
+}
+
+.personal-preview > span {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.personal-preview strong {
+  color: var(--gold-bright);
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+
+.personal-preview p,
+.personal-preview small {
+  margin: 0;
+}
+
+.personal-preview p {
+  color: var(--text-main);
+  font-size: 0.82rem;
+}
+
+.personal-preview small {
+  color: var(--rose);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+}
+
+#letter-section,
+#wishes-section,
+#lantern-section,
+#gallery-section {
+  scroll-margin-top: 82px;
 }
