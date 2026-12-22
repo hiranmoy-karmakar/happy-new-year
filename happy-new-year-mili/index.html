@@ -9,10 +9,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=gold-oval-nav" />
+  <link rel="stylesheet" href="pointer.css" />
 </head>
 <body>
   <!-- Background Interactive Canvas: Starfield, Fireworks & Rising Sky Lanterns -->
   <canvas id="sky-canvas" aria-hidden="true"></canvas>
+  <div id="starlight-pointer" class="starlight-pointer" aria-hidden="true">
+    <span class="starlight-pointer__aura"></span>
+    <span class="starlight-pointer__ring"></span>
+    <span class="starlight-pointer__star">✦</span>
+    <span class="starlight-pointer__spark">✧</span>
+  </div>
 
   <!-- Ambient radial glow layers -->
   <div class="ambient-glow ambient-glow--gold" aria-hidden="true"></div>
@@ -375,5 +382,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js?v=gold-nav-active-state"></script>
+  <script src="pointer.js"></script>
 </body>
 </html>

@@ -1,0 +1,171 @@
+.starlight-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  transition: opacity 220ms ease, filter 220ms ease;
+  will-change: transform;
+  color: var(--gold-bright, #ffe8b5);
+  filter: drop-shadow(0 0 5px rgba(246, 211, 140, 0.42));
+}
+
+.starlight-pointer.is-visible {
+  opacity: 1;
+}
+
+.starlight-pointer__aura,
+.starlight-pointer__ring,
+.starlight-pointer__star,
+.starlight-pointer__spark {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.starlight-pointer__aura {
+  inset: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(246, 211, 140, 0.16), rgba(244, 166, 184, 0.06) 48%, transparent 72%);
+  box-shadow: 0 0 16px rgba(246, 211, 140, 0.12);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.starlight-pointer__ring {
+  inset: 4px;
+  border: 1px solid rgba(255, 232, 181, 0.5);
+  border-top-color: transparent;
+  border-right-color: rgba(244, 166, 184, 0.58);
+  border-radius: 50%;
+  animation: starlight-pointer-orbit 9s linear infinite;
+  transition: inset 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.starlight-pointer__ring::after {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--gold-bright, #ffe8b5);
+  box-shadow: 0 0 6px rgba(255, 232, 181, 0.7);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.starlight-pointer__star {
+  top: 50%;
+  left: 50%;
+  color: var(--gold-bright, #ffe8b5);
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 0 7px rgba(255, 232, 181, 0.8), 0 0 14px rgba(244, 166, 184, 0.38);
+  transform: translate(-50%, -50%);
+  transition: font-size 220ms ease, text-shadow 220ms ease, transform 220ms ease;
+}
+
+.starlight-pointer__spark {
+  top: 1px;
+  right: 1px;
+  color: var(--rose, #f4a6b8);
+  font-size: 10px;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(244, 166, 184, 0.65);
+  animation: starlight-pointer-twinkle 2.8s ease-in-out infinite;
+}
+
+.starlight-pointer.is-interactive {
+  filter: drop-shadow(0 0 9px rgba(246, 211, 140, 0.62));
+}
+
+.starlight-pointer.is-interactive .starlight-pointer__aura {
+  transform: scale(1.38);
+  box-shadow: 0 0 22px rgba(246, 211, 140, 0.22);
+}
+
+.starlight-pointer.is-interactive .starlight-pointer__ring {
+  inset: 1px;
+  border-color: rgba(255, 232, 181, 0.78);
+  border-top-color: transparent;
+  box-shadow: 0 0 9px rgba(246, 211, 140, 0.18);
+}
+
+.starlight-pointer.is-interactive .starlight-pointer__star {
+  font-size: 19px;
+  text-shadow: 0 0 10px rgba(255, 232, 181, 0.96), 0 0 20px rgba(244, 166, 184, 0.62);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.starlight-pointer.is-pressed {
+  filter: drop-shadow(0 0 8px rgba(246, 211, 140, 0.7));
+}
+
+.starlight-pointer.is-pressed .starlight-pointer__aura {
+  transform: scale(1.18);
+}
+
+.starlight-pointer.is-pressed .starlight-pointer__star {
+  transform: translate(-50%, -50%) scale(0.9);
+}
+
+body.has-starlight-pointer,
+body.has-starlight-pointer * {
+  cursor: none !important;
+}
+
+.starlight-trail-particle {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  color: var(--gold-bright, #ffe8b5);
+  font-family: var(--font-serif, Georgia, serif);
+  line-height: 1;
+  text-shadow: 0 0 8px currentColor, 0 0 16px rgba(246, 211, 140, 0.55);
+  transform-origin: center;
+  animation: starlight-trail-fade 760ms cubic-bezier(0.18, 0.65, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.starlight-trail-particle.is-rose {
+  color: var(--rose, #f4a6b8);
+  text-shadow: 0 0 8px currentColor, 0 0 14px rgba(244, 166, 184, 0.5);
+}
+
+@keyframes starlight-pointer-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes starlight-pointer-twinkle {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+@keyframes starlight-trail-fade {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.45) rotate(0deg); }
+  14% { opacity: 0.95; transform: translate3d(0, 0, 0) scale(1) rotate(12deg); }
+  100% { opacity: 0; transform: translate3d(var(--drift-x), var(--drift-y), 0) scale(0.12) rotate(110deg); }
+}
+
+@media (pointer: coarse) {
+  .starlight-pointer {
+    width: 44px;
+    height: 44px;
+    transition: opacity 160ms ease, filter 180ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starlight-pointer__ring,
+  .starlight-pointer__spark {
+    animation: none;
+  }
+
+  .starlight-trail-particle {
+    display: none;
+  }
+}
