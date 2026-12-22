@@ -944,7 +944,7 @@
 
   document.getElementById("btn-close-hidden-gate").addEventListener("click", closeHiddenGate);
   document.getElementById("btn-close-hidden-gallery").addEventListener("click", closeHiddenGallery);
-
+//
   // --- You & Me Gallery (personal photo collection) ---
   const btnYouAndMe = document.getElementById("btn-you-and-me");
   const youAndMeGateModal = document.getElementById("you-and-me-gate-modal");
