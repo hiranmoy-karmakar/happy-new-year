@@ -157,6 +157,10 @@
       </section>
 
       <!-- Memories Gallery Slider -->
+      <div class="you-and-me-access">
+        <button id="btn-you-and-me" class="hidden-gallery-trigger" type="button">You &amp; Me 💕</button>
+      </div>
+
       <section class="gallery-section" aria-label="2027 memories gallery">
         <div class="section-header">
           <h2 class="section-title">Moments to Treasure</h2>
@@ -270,8 +274,44 @@
     </div>
   </div>
 
+  <!-- You & Me Gallery: password gate -->
+  <div id="you-and-me-gate-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="you-and-me-gate-title">
+    <div class="modal-panel glass-card">
+      <div class="modal-header">
+        <h2 id="you-and-me-gate-title" class="card-heading">You &amp; Me 💕</h2>
+        <button id="btn-close-you-and-me-gate" class="close-btn" type="button" aria-label="Close password dialog">✕</button>
+      </div>
+      <p class="lantern-desc">My name you call—whisper it to open our gallery.</p>
+      <form id="you-and-me-gate-form" class="customize-form">
+        <input id="input-you-and-me-password" class="lantern-input" type="password" placeholder="Enter the name" autocomplete="off" required />
+        <p id="you-and-me-gate-error" class="hidden-gate-error" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button class="primary-btn" type="submit">Unlock 💖</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- You & Me Gallery: personal photos -->
+  <div id="you-and-me-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="you-and-me-title">
+    <div class="modal-panel glass-card hidden-gallery-panel">
+      <div class="modal-header">
+        <h2 id="you-and-me-title" class="card-heading">You &amp; Me 💞</h2>
+        <button id="btn-close-you-and-me" class="close-btn" type="button" aria-label="Close You and Me gallery">✕</button>
+      </div>
+      <div class="card-marquee" id="you-and-me-carousel">
+        <div class="card-marquee-track" id="you-and-me-track">
+          <!-- Personal photos populated dynamically from assets/personal -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <audio id="hidden-gallery-song" loop preload="none">
     <source src="assets/Main_Agar_Kahoon.mp3" type="audio/mpeg" />
+  </audio>
+  <audio id="you-and-me-song" loop preload="none">
+    <source src="assets/Tujh_Mein_Rab_Dikhta_Hai.mp3" type="audio/mpeg" />
   </audio>
 
   <!-- Personalization Modal -->
@@ -319,6 +359,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=chimes8"></script>
+  <script src="app.js?v=popup-cross-only"></script>
 </body>
 </html>

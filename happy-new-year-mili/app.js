@@ -278,8 +278,7 @@
   class MidnightSoundEngine {
     constructor() {
       this.ctx = null;
-      this.enabled = true;
-      localStorage.setItem("mili_midnight_chimes_enabled", "true");
+      this.enabled = false;
       this.loopId = null;
       this.step = 0;
       this.unlocked = false;
@@ -308,7 +307,7 @@
     }
 
     playTone(freq, duration = 1.4, volume = 0.045) {
-      if (!this.enabled || this.chimeMuted) return;
+      if (!celebrationActive || !this.enabled || this.chimeMuted) return;
       const audioCtx = this.ensureContext();
       if (!audioCtx) return;
 
@@ -332,7 +331,7 @@
     }
 
     playChimeNote(index) {
-      if (!this.enabled) return;
+      if (!celebrationActive || !this.enabled) return;
       const freq = this.melody[index % this.melody.length];
       this.playTone(freq, 1.1, 0.055);
     }
@@ -435,7 +434,7 @@
     }
 
     start() {
-      if (!this.enabled || this.loopId) return;
+      if (!celebrationActive || !this.enabled || this.loopId) return;
       this.chimeMuted = false;
       this.ensureContext();
       btnSound.setAttribute("aria-pressed", "true");
@@ -786,6 +785,14 @@
     btnCustomize.classList.remove("is-customize-hidden");
     window.scrollTo(0, 0);
 
+    const savedChimePreference = localStorage.getItem("mili_midnight_chimes_enabled");
+    soundEngine.enabled = savedChimePreference !== "false";
+    if (savedChimePreference === null) {
+      localStorage.setItem("mili_midnight_chimes_enabled", "true");
+    }
+    btnSound.setAttribute("aria-pressed", String(soundEngine.enabled));
+    btnSound.querySelector(".icon-pill__label").textContent = soundEngine.enabled ? "Chimes: On" : "Chimes: Off";
+
     soundEngine.start();
 
     revealVeil.classList.remove("is-covering");
@@ -938,19 +945,108 @@
   document.getElementById("btn-close-hidden-gate").addEventListener("click", closeHiddenGate);
   document.getElementById("btn-close-hidden-gallery").addEventListener("click", closeHiddenGallery);
 
-  [hiddenGateModal, hiddenGalleryModal].forEach((modal) => {
-    modal.addEventListener("click", (event) => {
-      if (event.target === modal) {
-        if (modal === hiddenGalleryModal) closeHiddenGallery();
-        else closeHiddenGate();
-      }
+  // --- You & Me Gallery (personal photo collection) ---
+  const btnYouAndMe = document.getElementById("btn-you-and-me");
+  const youAndMeGateModal = document.getElementById("you-and-me-gate-modal");
+  const youAndMeGateForm = document.getElementById("you-and-me-gate-form");
+  const youAndMePasswordInput = document.getElementById("input-you-and-me-password");
+  const youAndMeGateError = document.getElementById("you-and-me-gate-error");
+  const youAndMeModal = document.getElementById("you-and-me-modal");
+  const youAndMeTrack = document.getElementById("you-and-me-track");
+  const youAndMeSong = document.getElementById("you-and-me-song");
+  const YOU_AND_ME_PASSWORD = "kuchupu";
+
+  const PERSONAL_PHOTOS = [
+    "0930f3f1-5829-4924-87be-4efbbe111f53.JPG",
+    "0b5ebe1c-bb1d-4932-aeef-287ced8ad39b.JPG",
+    "1812d504-081e-466e-902e-0a4f17c773cc.JPG",
+    "2a230174-1ba6-4124-a564-858e6682e19a.JPG",
+    "2ef98db2-f815-478e-bb36-9a13b4a23482.JPG",
+    "35d1b5d5-8cbf-4082-896f-bd367ff0d9d3.JPG",
+    "37adbabf-a8e2-45d1-a5ff-2a11d439fe7a.JPG",
+    "49bdacb9-b315-4b17-95f8-ec16996e935c.JPG",
+    "4a9efe41-0a88-4762-954c-bd2844668414.JPG",
+    "7d5bb2fc-7780-4dfd-9e2d-e467e72652ae.JPG",
+    "86edafea-1950-42d6-b3d4-95dc1dad9024.JPG",
+    "a941506c-2871-417a-9c2b-bf38e3520572.JPG",
+    "ad59b195-5f0e-490a-a064-d6aac1f032d2.JPG",
+    "b072f80a-decf-4c0c-b2d2-e2f84578f875.JPG",
+    "b8618652-81ac-4430-acda-6256573288f6.JPG",
+    "ccfa663e-eac7-4abe-825e-372ef23714ad.JPG",
+    "e1e62ded-9378-49fa-860f-39e108b176c2.JPG",
+    "e53101d7-aa4e-4bc7-b09d-826f8041275d.JPG",
+    "e794e3d6-1480-49ca-a70f-1540ff8be40c.JPG"
+  ];
+
+  function renderYouAndMeGallery() {
+    youAndMeTrack.innerHTML = "";
+    PERSONAL_PHOTOS.forEach((filename, index) => {
+      const article = document.createElement("article");
+      article.className = "memory-card";
+      const img = document.createElement("img");
+      img.src = `assets/personal/${filename}`;
+      img.alt = `You and Me moment ${index + 1}`;
+      article.appendChild(img);
+      youAndMeTrack.appendChild(article);
     });
+  }
+
+  function playYouAndMeSong() {
+    soundEngine.stop();
+    if (!youAndMeSong) return;
+    youAndMeSong.currentTime = 0;
+    const playPromise = youAndMeSong.play();
+    if (playPromise) playPromise.catch(() => {});
+  }
+
+  function stopYouAndMeSong() {
+    if (!youAndMeSong) return;
+    youAndMeSong.pause();
+    youAndMeSong.currentTime = 0;
+    soundEngine.start();
+  }
+
+  function openYouAndMeGate() {
+    youAndMeGateForm.reset();
+    youAndMeGateError.textContent = "";
+    youAndMeGateModal.classList.remove("is-hidden");
+    youAndMePasswordInput.focus();
+  }
+
+  function closeYouAndMeGate() {
+    youAndMeGateModal.classList.add("is-hidden");
+  }
+
+  function closeYouAndMeGallery() {
+    youAndMeModal.classList.add("is-hidden");
+    stopYouAndMeSong();
+  }
+
+  btnYouAndMe.addEventListener("click", openYouAndMeGate);
+
+  youAndMeGateForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (youAndMePasswordInput.value.trim().toLowerCase() === YOU_AND_ME_PASSWORD) {
+      closeYouAndMeGate();
+      youAndMeModal.classList.remove("is-hidden");
+      playYouAndMeSong();
+    } else {
+      youAndMeGateError.textContent = "That's not my nickname, try once more 💔";
+      youAndMePasswordInput.select();
+    }
   });
+
+  document.getElementById("btn-close-you-and-me-gate").addEventListener("click", closeYouAndMeGate);
+  document.getElementById("btn-close-you-and-me").addEventListener("click", closeYouAndMeGallery);
+
+  renderYouAndMeGallery();
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     closeHiddenGate();
     closeHiddenGallery();
+    closeYouAndMeGate();
+    closeYouAndMeGallery();
   });
 
   // --- Card Marquee: slow auto-drift right to left, drag with finger/mouse either way ---
@@ -981,8 +1077,9 @@
       const dt = now - lastTime;
       lastTime = now;
       const half = halfWidth();
+      const loopDuration = marquee.id === "you-and-me-carousel" ? 70000 : MARQUEE_LOOP_MS;
       if (!dragging && !prefersReducedMotion && half > 0) {
-        position += (half / MARQUEE_LOOP_MS) * dt;
+        position += (half / loopDuration) * dt;
         render();
       }
       requestAnimationFrame(frame);
@@ -1070,6 +1167,7 @@
   });
 
   // --- Initialization ---
+  soundEngine.stop();
   btnSound.classList.add("is-sound-hidden");
   btnCustomize.classList.add("is-customize-hidden");
   window.addEventListener("resize", resizeCanvas);
