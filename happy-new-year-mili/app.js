@@ -952,18 +952,33 @@
   const hiddenGallerySong = document.getElementById("hidden-gallery-song");
   const HIDDEN_PASSWORD = "i love you";
 
-  function playHiddenGallerySong() {
-    if (!hiddenGallerySong) return;
+  function playGallerySong(audio, otherAudio) {
     soundEngine.stop();
-    hiddenGallerySong.currentTime = 0;
-    const playPromise = hiddenGallerySong.play();
-    if (playPromise) playPromise.catch(() => {});
+    if (otherAudio && !otherAudio.paused) {
+      otherAudio.pause();
+    }
+    if (!audio) return;
+    if (audio.readyState > 0) {
+      audio.currentTime = 0;
+    }
+    const playPromise = audio.play();
+    if (playPromise) {
+      playPromise.catch(() => {
+        // Retry once after loading if metadata wasn't ready yet
+        audio.load();
+        audio.play().catch(() => {});
+      });
+    }
+  }
+
+  function playHiddenGallerySong() {
+    playGallerySong(hiddenGallerySong, youAndMeSong);
   }
 
   function stopHiddenGallerySong() {
     if (!hiddenGallerySong) return;
     hiddenGallerySong.pause();
-    hiddenGallerySong.currentTime = 0;
+    if (hiddenGallerySong.readyState > 0) hiddenGallerySong.currentTime = 0;
     soundEngine.start();
   }
 
@@ -1048,17 +1063,13 @@
   }
 
   function playYouAndMeSong() {
-    soundEngine.stop();
-    if (!youAndMeSong) return;
-    youAndMeSong.currentTime = 0;
-    const playPromise = youAndMeSong.play();
-    if (playPromise) playPromise.catch(() => {});
+    playGallerySong(youAndMeSong, hiddenGallerySong);
   }
 
   function stopYouAndMeSong() {
     if (!youAndMeSong) return;
     youAndMeSong.pause();
-    youAndMeSong.currentTime = 0;
+    if (youAndMeSong.readyState > 0) youAndMeSong.currentTime = 0;
     soundEngine.start();
   }
 
