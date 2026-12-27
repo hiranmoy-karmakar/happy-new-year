@@ -1208,6 +1208,17 @@ body {
   animation: finalHourGlow 2s ease-in-out infinite;
 }
 
+@keyframes finalHourGlow {
+  0%, 100% {
+    border-color: rgba(246, 211, 140, 0.35);
+    box-shadow: var(--shadow-glow);
+  }
+  50% {
+    border-color: rgba(244, 166, 184, 0.72);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 38px rgba(244, 166, 184, 0.28);
+  }
+}
+
 /* Responsive */
 @media (max-width: 760px) {
   .top-bar {

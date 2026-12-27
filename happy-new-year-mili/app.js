@@ -879,7 +879,7 @@
       } else {
         clearInterval(countDown);
         triggerFireworksFinale(24, 90);
-        showToast("Fireworks launched for Mili! 🎆");
+        showToast(`Fireworks launched for ${config.recipientName}! 🎆`);
         setTimeout(() => { btnFireworks.disabled = false; }, 1800);
       }
     }, 700);
@@ -1050,16 +1050,22 @@
 
   function renderYouAndMeGallery() {
     youAndMeTrack.innerHTML = "";
-    PERSONAL_PHOTOS.forEach((filename, index) => {
-      const article = document.createElement("article");
-      article.className = "memory-card";
-      const img = document.createElement("img");
-      img.src = `assets/personal/${filename}`;
-      img.loading = "lazy";
-      img.decoding = "async";
-      article.appendChild(img);
-      youAndMeTrack.appendChild(article);
-    });
+    const appendPass = (isDuplicate) => {
+      PERSONAL_PHOTOS.forEach((filename, index) => {
+        const article = document.createElement("article");
+        article.className = "memory-card";
+        if (isDuplicate) article.setAttribute("aria-hidden", "true");
+        const img = document.createElement("img");
+        img.src = `assets/personal/${filename}`;
+        img.alt = isDuplicate ? "" : `You and Me memory ${index + 1}`;
+        img.loading = "lazy";
+        img.decoding = "async";
+        article.appendChild(img);
+        youAndMeTrack.appendChild(article);
+      });
+    };
+    appendPass(false);
+    appendPass(true);
   }
 
   function playYouAndMeSong() {
