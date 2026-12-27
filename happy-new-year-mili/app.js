@@ -103,6 +103,7 @@
   let savedWishes = loadSavedWishes();
   let celebrationActive = false;
   let envelopeOpening = false;
+  let midnightAutoOpened = false;
   let finaleTimer = null;
   let lanternTimer = null;
   let toastTimeout = null;
@@ -271,8 +272,23 @@
       countdownStatus.textContent = "✨ Happy New Year 2027! ✨";
       countdownCard.classList.add("is-midnight");
       countdownCard.classList.remove("is-final-hour");
+      btnOpenEnvelope.disabled = false;
+      btnOpenEnvelope.removeAttribute("aria-disabled");
+      const envelopeText = btnOpenEnvelope.querySelector(".envelope-text");
+      if (envelopeText) envelopeText.textContent = "Happy New Year! Open Your Letter";
+
+      if (!midnightAutoOpened && !celebrationActive) {
+        midnightAutoOpened = true;
+        openCelebration();
+      }
       return;
     }
+
+    btnOpenEnvelope.disabled = true;
+    btnOpenEnvelope.setAttribute("aria-disabled", "true");
+    btnOpenEnvelope.title = "Available when the clock reaches midnight";
+    const envelopeText = btnOpenEnvelope.querySelector(".envelope-text");
+    if (envelopeText) envelopeText.textContent = "Opens at Midnight • 2027";
 
     const totalSeconds = Math.floor(diffMs / 1000);
     const days = Math.floor(totalSeconds / 86400);
@@ -844,6 +860,10 @@
 
   function openCelebration() {
     if (envelopeOpening) return;
+    if (Date.now() < TARGET_DATE.getTime()) {
+      showToast("The letter opens when the clock reaches midnight! ✨");
+      return;
+    }
     envelopeOpening = true;
     soundEngine.stop();
 
