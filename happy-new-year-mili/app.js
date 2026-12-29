@@ -3,7 +3,12 @@
 
   const STORAGE_KEY = "mili_new_year_2027_config_v1";
   const WISHES_STORAGE_KEY = "mili_new_year_2027_lanterns_v1";
-  const TARGET_DATE = new Date("2027-01-01T00:00:00");
+  const TARGET_DATE = new Date(2027, 0, 1, 0, 0, 0, 0);
+  const CELEBRATION_HASH = "#celebration";
+
+  function isHappyNewYearReached() {
+    return Date.now() >= TARGET_DATE.getTime();
+  }
 
   const DEFAULT_CONFIG = {
     recipientName: "Mili",
@@ -264,7 +269,7 @@
     const now = new Date();
     const diffMs = TARGET_DATE.getTime() - now.getTime();
 
-    if (diffMs <= 0) {
+    if (isHappyNewYearReached()) {
       cdDays.textContent = "00";
       cdHours.textContent = "00";
       cdMins.textContent = "00";
@@ -815,6 +820,9 @@
   // Swap to the celebration page. The light veil is fully opaque by now, so the swap is hidden.
   function revealCelebration() {
     celebrationActive = true;
+    if (!window.location.hash.startsWith("#c=")) {
+      window.history.replaceState(null, "", CELEBRATION_HASH);
+    }
     introView.classList.add("is-hidden");
     celebrationView.classList.remove("is-hidden");
     celebrationView.classList.add("is-entering");
@@ -860,7 +868,7 @@
 
   function openCelebration() {
     if (envelopeOpening) return;
-    if (Date.now() < TARGET_DATE.getTime()) {
+    if (!isHappyNewYearReached()) {
       showToast("The letter opens when the clock reaches midnight! ✨");
       return;
     }
